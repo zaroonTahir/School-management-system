@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int       @id @default(autoincrement())
+  name             String
+  email            String    @unique
+  password         String
+  role             Role      @default(STUDENT)
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relations
+  student          Student?
+  teacher          Teacher?
+}
+
+model Student {
+  id         Int        @id @default(autoincrement())
+  userId     Int        @unique
+  rollNo     String     @unique
+  className  String
+  createdAt  DateTime   @default(now())
+
+  user       User       @relation(fields: [userId], references: [id])
+  results    Result[]
+  attendance Attendance[]
+  assignments AssignmentSubmission[]
+  quizzes    QuizSubmission[]
+}
+
+model Teacher {
+  id         Int        @id @default(autoincrement())
+  userId     Int        @unique
+  subject    String
+  createdAt  DateTime   @default(now())
+
+  user       User       @relation(fields: [userId], references: [id])
+  assignments Assignment[]
+  results     Result[]
+  attendance  Attendance[]
+  quizzes     Quiz[]
+}
+
+model Assignment {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  dueDate     DateTime
+  className   String
+  teacherId   Int
+  createdAt   DateTime   @default(now())
+
+  teacher     Teacher    @relation(fields: [teacherId], references: [id])
+  submissions AssignmentSubmission[]
+}
+
+model AssignmentSubmission {
+  id            Int        @id @default(autoincrement())
+  studentId     Int
+  assignmentId  Int
+  submittedAt   DateTime   @default(now())
+  score         Float?
+  status        SubmissionStatus @default(PENDING)
+
+  student       Student    @relation(fields: [studentId], references: [id])
+  assignment    Assignment @relation(fields: [assignmentId], references: [id])
+}
+
+model Result {
+  id         Int       @id @default(autoincrement())
+  studentId  Int
+  teacherId  Int
+  subject    String
+  marks      Float
+  totalMarks Float
+  createdAt  DateTime  @default(now())
+
+  student    Student   @relation(fields: [studentId], references: [id])
+  teacher    Teacher   @relation(fields: [teacherId], references: [id])
+}
+
+model Attendance {
+  id         Int       @id @default(autoincrement())
+  studentId  Int
+  teacherId  Int
+  date       DateTime
+  status     AttendanceStatus
+  createdAt  DateTime  @default(now())
+
+  student    Student   @relation(fields: [studentId], references: [id])
+  teacher    Teacher   @relation(fields: [teacherId], references: [id])
+}
+
+model Quiz {
+  id         Int       @id @default(autoincrement())
+  title      String
+  description String?
+  date       DateTime
+  totalMarks Float
+  teacherId  Int
+  createdAt  DateTime  @default(now())
+
+  teacher    Teacher   @relation(fields: [teacherId], references: [id])
+  submissions QuizSubmission[]
+}
+
+model QuizSubmission {
+  id         Int       @id @default(autoincrement())
+  quizId     Int
+  studentId  Int
+  obtainedMarks Float?
+  submittedAt DateTime @default(now())
+
+  quiz       Quiz      @relation(fields: [quizId], references: [id])
+  student    Student   @relation(fields: [studentId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  GRADED
+}
